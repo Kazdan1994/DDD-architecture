@@ -9,6 +9,10 @@ export class Message {
     private _content: string,
   ) {}
 
+  get content() {
+    return this._content;
+  }
+
   set content(newMessage: string) {
     this._content = newMessage;
   }

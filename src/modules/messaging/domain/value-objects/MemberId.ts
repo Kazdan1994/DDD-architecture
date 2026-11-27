@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-export class MessageId {
+export class MemberId {
   constructor(private readonly value: string) {}
 
-  static generate(): MessageId {
-    return new MessageId(randomUUID());
+  static generate(): MemberId {
+    return new MemberId(randomUUID());
+  }
+
+  equals(other: MemberId): boolean {
+    return this.value === other.value;
   }
 }
