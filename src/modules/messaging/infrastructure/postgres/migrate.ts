@@ -2,20 +2,20 @@ import { Pool } from "pg";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS conversations (
-  id TEXT PRIMARY KEY,
+  id UUID PRIMARY KEY,
   closed BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE TABLE IF NOT EXISTS members (
-  id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY,
+  conversation_id UUID NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
   email TEXT NOT NULL,
   phone TEXT NOT NULL,
   position INT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS messages (
   seq BIGSERIAL,
-  id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+  id UUID PRIMARY KEY,
+  conversation_id UUID NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
   sender_kind TEXT NOT NULL CHECK (sender_kind IN ('email', 'phone')),
   sender TEXT NOT NULL,
   content TEXT NOT NULL

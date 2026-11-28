@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { AddressInfo } from "node:net";
 import { createHttpServer } from "./createHttpServer";
 import { CloseConversation } from "../../application/use-cases/CloseConversation";
@@ -113,10 +114,20 @@ test("maps errors to status codes", async () => {
     const started = await call("/conversations", "POST", twoMembers);
     const { id } = (await started.json()) as { id: string };
     const outsider = await call(`/conversations/${id}/messages`, "POST", {
-      senderId: "nobody",
+      senderId: randomUUID(),
       content: "hi",
     });
     assert.equal(outsider.status, 403);
+
+    const malformedSender = await call(
+      `/conversations/${id}/messages`,
+      "POST",
+      {
+        senderId: "nobody",
+        content: "hi",
+      },
+    );
+    assert.equal(malformedSender.status, 422);
 
     const route = await call("/nope");
     assert.equal(route.status, 404);

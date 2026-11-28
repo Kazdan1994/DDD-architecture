@@ -5,7 +5,6 @@ import {
   ServerResponse,
 } from "node:http";
 import { Member } from "../../domain/entities/Member";
-import { ConversationId } from "../../domain/value-objects/ConversationId";
 import { MemberId } from "../../domain/value-objects/MemberId";
 import { CloseConversation } from "../../application/use-cases/CloseConversation";
 import { GetConversation } from "../../application/use-cases/GetConversation";
@@ -17,7 +16,11 @@ import {
   RouteNotFoundError,
   toErrorResponse,
 } from "./errorResponse";
-import { postMessageSchema, startConversationSchema } from "./schemas";
+import {
+  parseConversationId,
+  postMessageSchema,
+  startConversationSchema,
+} from "./schemas";
 
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -71,20 +74,20 @@ async function handle(
     return send(
       res,
       200,
-      await useCases.getConversation.execute(new ConversationId(id)),
+      await useCases.getConversation.execute(parseConversationId(id)),
     );
   }
   if (id && action === "messages" && req.method === "POST") {
     const body = postMessageSchema.parse(await readJson(req));
     await useCases.postMessage.execute({
-      conversationId: new ConversationId(id),
+      conversationId: parseConversationId(id),
       senderId: new MemberId(body.senderId),
       content: body.content,
     });
     return send(res, 201, undefined);
   }
   if (id && action === "close" && req.method === "POST") {
-    await useCases.closeConversation.execute(new ConversationId(id));
+    await useCases.closeConversation.execute(parseConversationId(id));
     return send(res, 204, undefined);
   }
   throw new RouteNotFoundError();
