@@ -1,13 +1,9 @@
 import { ConversationRepository } from "../../../domain/repositories/ConversationRepository";
 import { ConversationId } from "../../../domain/value-objects/ConversationId";
-import { EventPublisher } from "../../ports/EventPublisher";
 import { ConversationNotFoundError } from "../../errors/ConversationNotFoundError";
 
 export class CloseConversation {
-  constructor(
-    private readonly conversations: ConversationRepository,
-    private readonly events: EventPublisher,
-  ) {}
+  constructor(private readonly conversations: ConversationRepository) {}
 
   async execute(conversationId: ConversationId): Promise<void> {
     const conversation = await this.conversations.findById(conversationId);
@@ -15,8 +11,6 @@ export class CloseConversation {
       throw new ConversationNotFoundError(conversationId.toString());
     }
 
-    const closed = conversation.close();
-    await this.conversations.save(closed.clearEvents());
-    await this.events.publish(closed.events);
+    await this.conversations.save(conversation.close());
   }
 }

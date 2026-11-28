@@ -9,7 +9,6 @@ import { ListConversations } from "../../application/use-cases/ListConversations
 import { PostMessage } from "../../application/use-cases/PostMessage";
 import { StartConversation } from "../../application/use-cases/StartConversation";
 import { InMemoryConversationRepository } from "../../infrastructure/InMemoryConversationRepository";
-import { InMemoryEventBus } from "../../infrastructure/InMemoryEventBus";
 
 async function withServer(
   run: (
@@ -17,11 +16,10 @@ async function withServer(
   ) => Promise<void>,
 ): Promise<void> {
   const repo = new InMemoryConversationRepository();
-  const bus = new InMemoryEventBus();
   const server = createHttpServer({
     startConversation: new StartConversation(repo),
-    postMessage: new PostMessage(repo, bus),
-    closeConversation: new CloseConversation(repo, bus),
+    postMessage: new PostMessage(repo),
+    closeConversation: new CloseConversation(repo),
     getConversation: new GetConversation(repo),
     listConversations: new ListConversations(repo),
   });

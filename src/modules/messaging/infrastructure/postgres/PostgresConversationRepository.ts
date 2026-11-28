@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { serializeEvent } from "../outbox/eventSerializer";
 import { Conversation } from "../../domain/aggregates/Conversation";
 import { Member } from "../../domain/entities/Member";
 import { Message } from "../../domain/entities/Message";
@@ -65,6 +67,13 @@ export class PostgresConversationRepository implements ConversationRepository {
             message.from.value,
             message.content,
           ],
+        );
+      }
+      for (const event of conversation.events) {
+        const { type, payload } = serializeEvent(event);
+        await client.query(
+          "INSERT INTO outbox (id, type, payload) VALUES ($1, $2, $3)",
+          [randomUUID(), type, JSON.stringify(payload)],
         );
       }
       await client.query("COMMIT");

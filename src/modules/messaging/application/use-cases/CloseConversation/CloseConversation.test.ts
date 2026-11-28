@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CloseConversation } from "./CloseConversation";
 import { StartConversation } from "../StartConversation/StartConversation";
 import { InMemoryConversationRepository } from "../../../infrastructure/InMemoryConversationRepository";
+import { OutboxRelay } from "../../OutboxRelay";
 import { InMemoryEventBus } from "../../../infrastructure/InMemoryEventBus";
 import { ConversationClosed } from "../../../domain/events/ConversationClosed";
 import { ConversationCloseError } from "../../../domain/errors/ConversationCloseError";
@@ -30,15 +31,17 @@ async function setup() {
   return {
     repo,
     published,
+    relay: new OutboxRelay(repo, bus),
     conversationId,
-    close: new CloseConversation(repo, bus),
+    close: new CloseConversation(repo),
   };
 }
 
 test("CloseConversation closes, saves and publishes ConversationClosed", async () => {
-  const { repo, published, conversationId, close } = await setup();
+  const { repo, published, relay, conversationId, close } = await setup();
 
   await close.execute(conversationId);
+  await relay.flush();
 
   const saved = await repo.findById(conversationId);
   assert.ok(saved?.isClosed);

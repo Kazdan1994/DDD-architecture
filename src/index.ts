@@ -5,6 +5,9 @@ import { PostMessage } from "./modules/messaging/application/use-cases/PostMessa
 import { StartConversation } from "./modules/messaging/application/use-cases/StartConversation";
 import { MessageSent } from "./modules/messaging/domain/events/MessageSent";
 import { Pool } from "pg";
+import { OutboxRelay } from "./modules/messaging/application/OutboxRelay";
+import { Outbox } from "./modules/messaging/application/ports/Outbox";
+import { PostgresOutbox } from "./modules/messaging/infrastructure/postgres/PostgresOutbox";
 import { ConversationRepository } from "./modules/messaging/domain/repositories/ConversationRepository";
 import { migrate } from "./modules/messaging/infrastructure/postgres/migrate";
 import { PostgresConversationRepository } from "./modules/messaging/infrastructure/postgres/PostgresConversationRepository";
@@ -16,13 +19,16 @@ const DEFAULT_PORT = 3000;
 
 async function createRepository(): Promise<{
   readonly conversations: ConversationRepository;
+  readonly outbox: Outbox;
   readonly close: () => Promise<void>;
 }> {
   const databaseUrl = process.env["DATABASE_URL"];
   if (!databaseUrl) {
     console.log("DATABASE_URL not set: using in-memory storage");
+    const repository = new InMemoryConversationRepository();
     return {
-      conversations: new InMemoryConversationRepository(),
+      conversations: repository,
+      outbox: repository,
       close: async () => {},
     };
   }
@@ -30,21 +36,27 @@ async function createRepository(): Promise<{
   await migrate(pool);
   return {
     conversations: new PostgresConversationRepository(pool),
+    outbox: new PostgresOutbox(pool),
     close: () => pool.end(),
   };
 }
 
 async function main(): Promise<void> {
-  const { conversations, close } = await createRepository();
+  const { conversations, outbox, close } = await createRepository();
   const eventBus = new InMemoryEventBus();
   eventBus.subscribe(MessageSent, (event) => {
     console.log("MessageSent", event.messageId.toString());
   });
 
+  const relay = new OutboxRelay(outbox, eventBus, {
+    onError: (error) => console.error("Outbox relay failed", error),
+  });
+  relay.start();
+
   const server = createHttpServer({
     startConversation: new StartConversation(conversations),
-    postMessage: new PostMessage(conversations, eventBus),
-    closeConversation: new CloseConversation(conversations, eventBus),
+    postMessage: new PostMessage(conversations),
+    closeConversation: new CloseConversation(conversations),
     getConversation: new GetConversation(conversations),
     listConversations: new ListConversations(conversations),
   });
@@ -55,7 +67,9 @@ async function main(): Promise<void> {
   });
 
   process.once("SIGTERM", () => {
-    server.close(() => void close());
+    server.close(() => {
+      void relay.stop().then(close);
+    });
   });
 }
 

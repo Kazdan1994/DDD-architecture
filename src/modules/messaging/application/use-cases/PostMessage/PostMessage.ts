@@ -2,7 +2,6 @@ import { ConversationRepository } from "../../../domain/repositories/Conversatio
 import { ConversationId } from "../../../domain/value-objects/ConversationId";
 import { MemberId } from "../../../domain/value-objects/MemberId";
 import { NotAMemberError } from "../../../domain/errors/NotAMemberError";
-import { EventPublisher } from "../../ports/EventPublisher";
 import { ConversationNotFoundError } from "../../errors/ConversationNotFoundError";
 
 export interface PostMessageInput {
@@ -12,10 +11,7 @@ export interface PostMessageInput {
 }
 
 export class PostMessage {
-  constructor(
-    private readonly conversations: ConversationRepository,
-    private readonly events: EventPublisher,
-  ) {}
+  constructor(private readonly conversations: ConversationRepository) {}
 
   async execute(input: PostMessageInput): Promise<void> {
     const conversation = await this.conversations.findById(
@@ -32,8 +28,8 @@ export class PostMessage {
       throw new NotAMemberError();
     }
 
-    const updated = conversation.postMessage(sender, input.content);
-    await this.conversations.save(updated.clearEvents());
-    await this.events.publish(updated.events);
+    await this.conversations.save(
+      conversation.postMessage(sender, input.content),
+    );
   }
 }

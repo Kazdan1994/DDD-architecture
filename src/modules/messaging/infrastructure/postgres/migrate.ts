@@ -20,6 +20,15 @@ CREATE TABLE IF NOT EXISTS messages (
   sender TEXT NOT NULL,
   content TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS outbox (
+  seq BIGSERIAL PRIMARY KEY,
+  id UUID NOT NULL UNIQUE,
+  type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS outbox_pending_idx
+  ON outbox (seq) WHERE published_at IS NULL;
 CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages (conversation_id, seq);
 `;

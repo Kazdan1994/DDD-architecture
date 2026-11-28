@@ -5,7 +5,6 @@ import { ListConversations } from "../ListConversations/ListConversations";
 import { PostMessage } from "../PostMessage/PostMessage";
 import { StartConversation } from "../StartConversation/StartConversation";
 import { InMemoryConversationRepository } from "../../../infrastructure/InMemoryConversationRepository";
-import { InMemoryEventBus } from "../../../infrastructure/InMemoryEventBus";
 import { ConversationNotFoundError } from "../../errors/ConversationNotFoundError";
 import { Member } from "../../../domain/entities/Member";
 import { MemberId } from "../../../domain/value-objects/MemberId";
@@ -24,7 +23,7 @@ test("GetConversation returns members and messages as a view", async () => {
     alice,
     bob,
   ]);
-  await new PostMessage(repo, new InMemoryEventBus()).execute({
+  await new PostMessage(repo).execute({
     conversationId,
     senderId: alice.id,
     content: "hello",

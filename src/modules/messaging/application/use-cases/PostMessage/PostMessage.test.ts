@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PostMessage } from "./PostMessage";
 import { StartConversation } from "../StartConversation/StartConversation";
+import { OutboxRelay } from "../../OutboxRelay";
 import { InMemoryEventBus } from "../../../infrastructure/InMemoryEventBus";
 import { MessageSent } from "../../../domain/events/MessageSent";
 import { InMemoryConversationRepository } from "../../../infrastructure/InMemoryConversationRepository";
@@ -34,18 +35,23 @@ async function setup() {
     alice,
     conversationId,
     published,
-    postMessage: new PostMessage(repo, bus),
+    relay: new OutboxRelay(repo, bus),
+    postMessage: new PostMessage(repo),
   };
 }
 
 test("PostMessage appends a message and publishes MessageSent once", async () => {
-  const { repo, alice, conversationId, published, postMessage } = await setup();
+  const { repo, alice, conversationId, published, relay, postMessage } =
+    await setup();
 
   await postMessage.execute({
     conversationId,
     senderId: alice.id,
     content: "hello",
   });
+
+  assert.equal(published.length, 0);
+  await relay.flush();
 
   const saved = await repo.findById(conversationId);
   assert.equal(saved?.messages.length, 1);
