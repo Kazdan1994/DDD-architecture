@@ -6,10 +6,18 @@ export class Message {
   constructor(
     private readonly _id: MessageId,
     private readonly _from: Email | Phone,
-    private _content: string,
+    private readonly _content: string,
   ) {}
 
-  get content() {
+  get id(): MessageId {
+    return this._id;
+  }
+
+  get from(): Email | Phone {
+    return this._from;
+  }
+
+  get content(): string {
     return this._content;
   }
 
