@@ -6,6 +6,7 @@ import { MemberId } from "../value-objects/MemberId";
 import { ConversationId } from "../value-objects/ConversationId";
 import { Email } from "../value-objects/Email";
 import { Phone } from "../value-objects/Phone";
+import { ConversationClosed } from "../events/ConversationClosed";
 import { ConversationCloseError } from "../errors/ConversationCloseError";
 import { NotAMemberError } from "../errors/NotAMemberError";
 import { NotEnoughMembersError } from "../errors/NotEnoughMembersError";
@@ -48,4 +49,13 @@ test("close blocks further messages and cannot be repeated", () => {
   assert.ok(closed.isClosed);
   assert.throws(() => closed.postMessage(alice, "hi"), ConversationCloseError);
   assert.throws(() => closed.close(), ConversationCloseError);
+});
+
+test("close records ConversationClosed and clearEvents empties the list", () => {
+  const closed = start().postMessage(alice, "hi").close();
+
+  assert.equal(closed.events.length, 2);
+  assert.ok(closed.events[1] instanceof ConversationClosed);
+  assert.equal(closed.clearEvents().events.length, 0);
+  assert.equal(closed.clearEvents().messages.length, 1);
 });

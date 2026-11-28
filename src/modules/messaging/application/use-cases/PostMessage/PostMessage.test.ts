@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PostMessage } from "./PostMessage";
 import { StartConversation } from "../StartConversation/StartConversation";
+import { InMemoryEventBus } from "../../../infrastructure/InMemoryEventBus";
+import { MessageSent } from "../../../domain/events/MessageSent";
 import { InMemoryConversationRepository } from "../../../infrastructure/InMemoryConversationRepository";
 import { Member } from "../../../domain/entities/Member";
 import { MemberId } from "../../../domain/value-objects/MemberId";
@@ -18,15 +20,27 @@ async function setup() {
   const repo = new InMemoryConversationRepository();
   const alice = makeMember("a@email.com", "+14155552671");
   const bob = makeMember("b@email.com", "+442071234567");
+  const bus = new InMemoryEventBus();
+  const published: MessageSent[] = [];
+  bus.subscribe(MessageSent, (event) => {
+    published.push(event);
+  });
   const conversationId = await new StartConversation(repo).execute([
     alice,
     bob,
   ]);
-  return { repo, alice, conversationId, postMessage: new PostMessage(repo) };
+  return {
+    repo,
+    alice,
+    conversationId,
+    published,
+    postMessage: new PostMessage(repo, bus),
+  };
 }
 
-test("PostMessage appends a message and records MessageSent", async () => {
-  const { repo, alice, conversationId, postMessage } = await setup();
+test("PostMessage appends a message and publishes MessageSent once", async () => {
+  const { repo, alice, conversationId, published, postMessage } =
+    await setup();
 
   await postMessage.execute({
     conversationId,
@@ -36,7 +50,9 @@ test("PostMessage appends a message and records MessageSent", async () => {
 
   const saved = await repo.findById(conversationId);
   assert.equal(saved?.messages.length, 1);
-  assert.equal(saved?.events.length, 1);
+  assert.equal(saved?.events.length, 0);
+  assert.equal(published.length, 1);
+  assert.ok(published[0]?.conversationId.equals(conversationId));
 });
 
 test("PostMessage rejects a sender outside the conversation", async () => {

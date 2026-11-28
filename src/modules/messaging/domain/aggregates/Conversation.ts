@@ -3,6 +3,8 @@ import { Member } from "../entities/Member";
 import { ConversationCloseError } from "../errors/ConversationCloseError";
 import { NotAMemberError } from "../errors/NotAMemberError";
 import { NotEnoughMembersError } from "../errors/NotEnoughMembersError";
+import { ConversationClosed } from "../events/ConversationClosed";
+import { DomainEvent } from "../events/DomainEvent";
 import { MessageSent } from "../events/MessageSent";
 import { ConversationId } from "../value-objects/ConversationId";
 import { MessageId } from "../value-objects/MessageId";
@@ -15,7 +17,7 @@ export class Conversation {
     private readonly _members: readonly Member[],
     private readonly _messages: readonly Message[] = [],
     private readonly _closed: boolean = false,
-    private readonly _events: readonly MessageSent[] = [],
+    private readonly _events: readonly DomainEvent[] = [],
   ) {}
 
   get id(): ConversationId {
@@ -34,7 +36,7 @@ export class Conversation {
     return this._closed;
   }
 
-  get events(): readonly MessageSent[] {
+  get events(): readonly DomainEvent[] {
     return this._events;
   }
 
@@ -74,7 +76,16 @@ export class Conversation {
       this._members,
       this._messages,
       true,
-      this._events,
+      [...this._events, new ConversationClosed(this._id)],
+    );
+  }
+
+  clearEvents(): Conversation {
+    return new Conversation(
+      this._id,
+      this._members,
+      this._messages,
+      this._closed,
     );
   }
 }
