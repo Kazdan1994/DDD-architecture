@@ -71,13 +71,10 @@ export class Conversation {
     if (this._closed) {
       throw new ConversationCloseError();
     }
-    return new Conversation(
-      this._id,
-      this._members,
-      this._messages,
-      true,
-      [...this._events, new ConversationClosed(this._id)],
-    );
+    return new Conversation(this._id, this._members, this._messages, true, [
+      ...this._events,
+      new ConversationClosed(this._id),
+    ]);
   }
 
   clearEvents(): Conversation {

@@ -10,4 +10,8 @@ export class MemberId {
   equals(other: MemberId): boolean {
     return this.value === other.value;
   }
+
+  toString(): string {
+    return this.value;
+  }
 }

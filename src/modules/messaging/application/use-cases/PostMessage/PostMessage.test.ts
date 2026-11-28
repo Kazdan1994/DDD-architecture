@@ -39,8 +39,7 @@ async function setup() {
 }
 
 test("PostMessage appends a message and publishes MessageSent once", async () => {
-  const { repo, alice, conversationId, published, postMessage } =
-    await setup();
+  const { repo, alice, conversationId, published, postMessage } = await setup();
 
   await postMessage.execute({
     conversationId,

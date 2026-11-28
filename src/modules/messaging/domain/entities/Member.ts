@@ -17,6 +17,10 @@ export class Member {
     return this._email;
   }
 
+  get phone() {
+    return this._phone;
+  }
+
   isEqual(member: Member) {
     return this._id.equals(member.id);
   }

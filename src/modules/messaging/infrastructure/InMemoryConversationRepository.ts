@@ -12,4 +12,8 @@ export class InMemoryConversationRepository implements ConversationRepository {
   async findById(id: ConversationId): Promise<Conversation | null> {
     return this.store.get(id.toString()) ?? null;
   }
+
+  async findAll(): Promise<readonly Conversation[]> {
+    return [...this.store.values()];
+  }
 }
