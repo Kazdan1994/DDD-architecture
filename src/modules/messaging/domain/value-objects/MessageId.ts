@@ -6,4 +6,12 @@ export class MessageId {
   static generate(): MessageId {
     return new MessageId(randomUUID());
   }
+
+  equals(other: MessageId): boolean {
+    return this.value === other.value;
+  }
+
+  toString(): string {
+    return this.value;
+  }
 }

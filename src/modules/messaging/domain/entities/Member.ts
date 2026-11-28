@@ -1,6 +1,5 @@
 import { Email } from "../value-objects/Email";
 import { Phone } from "../value-objects/Phone";
-import { Message } from "./Message";
 import { MemberId } from "../value-objects/MemberId";
 
 export class Member {
@@ -8,7 +7,6 @@ export class Member {
     private readonly _id: MemberId,
     private readonly _email: Email,
     private readonly _phone: Phone,
-    private readonly _messages: Message[] = [],
   ) {}
 
   get id() {

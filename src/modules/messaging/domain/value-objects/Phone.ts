@@ -12,4 +12,8 @@ export class Phone {
   get value() {
     return this._value;
   }
+
+  equals(other: Phone): boolean {
+    return this._value === other._value;
+  }
 }

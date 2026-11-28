@@ -6,4 +6,12 @@ export class ConversationId {
   static generate() {
     return new ConversationId(randomUUIDv7());
   }
+
+  equals(other: ConversationId): boolean {
+    return this.value === other.value;
+  }
+
+  toString(): string {
+    return this.value;
+  }
 }

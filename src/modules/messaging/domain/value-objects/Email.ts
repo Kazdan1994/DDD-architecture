@@ -15,4 +15,8 @@ export class Email {
   get value() {
     return this._value;
   }
+
+  equals(other: Email): boolean {
+    return this._value === other._value;
+  }
 }
