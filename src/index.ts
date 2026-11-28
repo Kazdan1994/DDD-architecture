@@ -1,36 +1,38 @@
-import { Email } from "./modules/messaging/domain/value-objects/Email";
-import { Phone } from "./modules/messaging/domain/value-objects/Phone";
-import { Message } from "./modules/messaging/domain/entities/Message";
-import { ConversationId } from "./modules/messaging/domain/value-objects/ConversationId";
-import { Conversation } from "./modules/messaging/domain/aggregates/Conversation";
 import { Member } from "./modules/messaging/domain/entities/Member";
 import { MemberId } from "./modules/messaging/domain/value-objects/MemberId";
-import { MessageId } from "./modules/messaging/domain/value-objects/MessageId";
+import { Email } from "./modules/messaging/domain/value-objects/Email";
+import { Phone } from "./modules/messaging/domain/value-objects/Phone";
+import { StartConversation } from "./modules/messaging/application/use-cases/StartConversation";
+import { PostMessage } from "./modules/messaging/application/use-cases/PostMessage";
+import { InMemoryConversationRepository } from "./modules/messaging/infrastructure/InMemoryConversationRepository";
 
-const member1 = Member.create(
-  MemberId.generate(),
-  new Email("arthur@email.com"),
-  new Phone("+14155552671"),
-);
-const member2 = Member.create(
-  MemberId.generate(),
-  new Email("jean@email.com"),
-  new Phone("+442071234567"),
-);
+async function main(): Promise<void> {
+  const conversations = new InMemoryConversationRepository();
+  const startConversation = new StartConversation(conversations);
+  const postMessage = new PostMessage(conversations);
 
-const conversation = Conversation.start(ConversationId.generate(), [
-  member1,
-  member2,
-]);
+  const arthur = Member.create(
+    MemberId.generate(),
+    new Email("arthur@email.com"),
+    new Phone("+14155552671"),
+  );
+  const jean = Member.create(
+    MemberId.generate(),
+    new Email("jean@email.com"),
+    new Phone("+442071234567"),
+  );
 
-const message = new Message(
-  MessageId.generate(),
-  member1.email,
-  "Salut les gens",
-);
+  const conversationId = await startConversation.execute([arthur, jean]);
+  await postMessage.execute({
+    conversationId,
+    senderId: arthur.id,
+    content: "Hello Jean",
+  });
 
-message.content = "salut Math";
+  console.log(await conversations.findById(conversationId));
+}
 
-const updatedConversation = conversation.postMessage(member1, message.content);
-
-console.log(updatedConversation);
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

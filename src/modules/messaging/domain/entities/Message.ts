@@ -13,10 +13,6 @@ export class Message {
     return this._content;
   }
 
-  set content(newMessage: string) {
-    this._content = newMessage;
-  }
-
   static create(id: MessageId, from: Email | Phone, content: string) {
     return new Message(id, from, content);
   }
