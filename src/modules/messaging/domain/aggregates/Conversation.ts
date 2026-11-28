@@ -47,6 +47,15 @@ export class Conversation {
     return new Conversation(id, members);
   }
 
+  static reconstitute(
+    id: ConversationId,
+    members: readonly Member[],
+    messages: readonly Message[],
+    closed: boolean,
+  ): Conversation {
+    return new Conversation(id, members, messages, closed);
+  }
+
   postMessage(sender: Member, content: string): Conversation {
     if (this._closed) {
       throw new ConversationCloseError();
